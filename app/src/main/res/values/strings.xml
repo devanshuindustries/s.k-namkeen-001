@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">SK Namkeen</string>
+    <string name="file_provider_authority">com.aistudio.sknamkeen.attndz.fileprovider</string>
+</resources>

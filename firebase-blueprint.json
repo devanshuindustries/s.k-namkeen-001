@@ -1,0 +1,494 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Google-authenticated workspace owner account profile.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document path."
+        },
+        "email": {
+          "type": "string",
+          "description": "Verified Google account email address."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Display name from Google account."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when workspace profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when workspace profile was last updated."
+        }
+      },
+      "required": ["uid", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "StaffRecord": {
+      "title": "StaffRecord",
+      "description": "Cloud-synced employee directory record (excludes local-only biometrics, Aadhaar, and password hashes).",
+      "type": "object",
+      "properties": {
+        "empId": {
+          "type": "string",
+          "description": "Unique employee ID (e.g. SK101)."
+        },
+        "name": {
+          "type": "string",
+          "description": "Employee full name."
+        },
+        "phone": {
+          "type": "string",
+          "description": "Employee mobile number."
+        },
+        "department": {
+          "type": "string",
+          "description": "Factory department."
+        },
+        "designation": {
+          "type": "string",
+          "description": "Job role or designation."
+        },
+        "dailyWage": {
+          "type": "number",
+          "description": "Daily wage rate in INR."
+        },
+        "monthlySalary": {
+          "type": "number",
+          "description": "Monthly salary in INR."
+        },
+        "shiftStart": {
+          "type": "string",
+          "description": "Shift start time in HH:mm format."
+        },
+        "shiftEnd": {
+          "type": "string",
+          "description": "Shift end time in HH:mm format."
+        },
+        "shiftType": {
+          "type": "string",
+          "enum": ["DAY", "NIGHT"],
+          "description": "Assigned shift category."
+        },
+        "otHourlyRate": {
+          "type": "number",
+          "description": "Custom overtime hourly rate in INR (0 means automatic)."
+        },
+        "faceRegistered": {
+          "type": "boolean",
+          "description": "Whether face verification profile is registered on device."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the staff account is active."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "empId",
+        "name",
+        "phone",
+        "department",
+        "designation",
+        "dailyWage",
+        "monthlySalary",
+        "shiftStart",
+        "shiftEnd",
+        "shiftType",
+        "otHourlyRate",
+        "faceRegistered",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Daily attendance punch, GPS geofence status, shift type, and overtime record.",
+      "type": "object",
+      "properties": {
+        "attendanceId": {
+          "type": "string",
+          "description": "Deterministic ID (${empId}_${date})."
+        },
+        "empId": {
+          "type": "string",
+          "description": "Employee ID."
+        },
+        "staffName": {
+          "type": "string",
+          "description": "Employee display name."
+        },
+        "date": {
+          "type": "string",
+          "description": "Attendance date in yyyy-MM-dd format."
+        },
+        "checkInTime": {
+          "type": "string",
+          "description": "Check-in time string."
+        },
+        "checkOutTime": {
+          "type": "string",
+          "description": "Check-out time string."
+        },
+        "checkInEpoch": {
+          "type": "integer",
+          "description": "Check-in Unix epoch milliseconds."
+        },
+        "checkOutEpoch": {
+          "type": "integer",
+          "description": "Check-out Unix epoch milliseconds."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PRESENT", "LATE", "HALF_DAY", "ABSENT", "ON_LEAVE"],
+          "description": "Attendance status."
+        },
+        "late": {
+          "type": "boolean",
+          "description": "Whether check-in was late."
+        },
+        "lateMinutes": {
+          "type": "integer",
+          "description": "Minutes late after grace period."
+        },
+        "earlyExit": {
+          "type": "boolean",
+          "description": "Whether check-out was an early exit."
+        },
+        "earlyExitMinutes": {
+          "type": "integer",
+          "description": "Early exit minutes."
+        },
+        "workedMinutes": {
+          "type": "integer",
+          "description": "Total worked minutes."
+        },
+        "overtimeMinutes": {
+          "type": "integer",
+          "description": "Approved or computed overtime minutes."
+        },
+        "shiftType": {
+          "type": "string",
+          "enum": ["DAY", "NIGHT"],
+          "description": "Shift type for this attendance record."
+        },
+        "gpsVerified": {
+          "type": "boolean",
+          "description": "Whether GPS geofence check passed."
+        },
+        "checkInLat": {
+          "type": "number",
+          "description": "Check-in latitude."
+        },
+        "checkInLng": {
+          "type": "number",
+          "description": "Check-in longitude."
+        },
+        "checkInDistanceMeters": {
+          "type": "integer",
+          "description": "Distance from workplace at check-in."
+        },
+        "checkOutLat": {
+          "type": "number",
+          "description": "Check-out latitude."
+        },
+        "checkOutLng": {
+          "type": "number",
+          "description": "Check-out longitude."
+        },
+        "checkOutDistanceMeters": {
+          "type": "integer",
+          "description": "Distance from workplace at check-out."
+        },
+        "faceVerified": {
+          "type": "boolean",
+          "description": "Whether face match check passed."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Attendance or overtime notes."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "attendanceId",
+        "empId",
+        "staffName",
+        "date",
+        "checkInTime",
+        "checkOutTime",
+        "checkInEpoch",
+        "checkOutEpoch",
+        "status",
+        "late",
+        "lateMinutes",
+        "earlyExit",
+        "earlyExitMinutes",
+        "workedMinutes",
+        "overtimeMinutes",
+        "shiftType",
+        "gpsVerified",
+        "checkInLat",
+        "checkInLng",
+        "checkInDistanceMeters",
+        "checkOutLat",
+        "checkOutLng",
+        "checkOutDistanceMeters",
+        "faceVerified",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaveRecord": {
+      "title": "LeaveRecord",
+      "description": "Staff leave request and approval status.",
+      "type": "object",
+      "properties": {
+        "leaveId": {
+          "type": "string",
+          "description": "Unique leave request ID."
+        },
+        "empId": {
+          "type": "string",
+          "description": "Employee ID."
+        },
+        "staffName": {
+          "type": "string",
+          "description": "Employee full name."
+        },
+        "startDate": {
+          "type": "string",
+          "description": "Leave start date yyyy-MM-dd."
+        },
+        "endDate": {
+          "type": "string",
+          "description": "Leave end date yyyy-MM-dd."
+        },
+        "leaveType": {
+          "type": "string",
+          "description": "Leave category (CASUAL, SICK, EARNED, etc.)."
+        },
+        "reason": {
+          "type": "string",
+          "description": "Leave reason."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "APPROVED", "REJECTED"],
+          "description": "Approval workflow status."
+        },
+        "approvedBy": {
+          "type": "string",
+          "description": "Owner/Approver name."
+        },
+        "clientCreatedAt": {
+          "type": "integer",
+          "description": "Client request creation epoch milliseconds."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "leaveId",
+        "empId",
+        "staffName",
+        "startDate",
+        "endDate",
+        "leaveType",
+        "reason",
+        "status",
+        "approvedBy",
+        "clientCreatedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AuditRecord": {
+      "title": "AuditRecord",
+      "description": "Immutable security and operational audit event.",
+      "type": "object",
+      "properties": {
+        "auditId": {
+          "type": "string",
+          "description": "Unique audit log ID."
+        },
+        "timestamp": {
+          "type": "integer",
+          "description": "Event epoch milliseconds."
+        },
+        "actorRole": {
+          "type": "string",
+          "enum": ["OWNER", "STAFF"],
+          "description": "Role of actor."
+        },
+        "actorId": {
+          "type": "string",
+          "description": "ID of actor."
+        },
+        "actorName": {
+          "type": "string",
+          "description": "Name of actor."
+        },
+        "action": {
+          "type": "string",
+          "description": "Action code."
+        },
+        "targetId": {
+          "type": "string",
+          "description": "Target entity ID."
+        },
+        "details": {
+          "type": "string",
+          "description": "Human-readable action summary."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": [
+        "auditId",
+        "timestamp",
+        "actorRole",
+        "actorId",
+        "actorName",
+        "action",
+        "targetId",
+        "details",
+        "createdAt"
+      ]
+    },
+    "WorkplaceSettingsRecord": {
+      "title": "WorkplaceSettingsRecord",
+      "description": "Workplace geofence and default shift rules synced for the workspace.",
+      "type": "object",
+      "properties": {
+        "workplaceName": {
+          "type": "string",
+          "description": "Factory or unit name."
+        },
+        "workplaceLat": {
+          "type": "number",
+          "description": "Workplace geofence center latitude."
+        },
+        "workplaceLng": {
+          "type": "number",
+          "description": "Workplace geofence center longitude."
+        },
+        "geofenceRadiusMeters": {
+          "type": "integer",
+          "description": "Allowed geofence radius in meters."
+        },
+        "shiftStartTime": {
+          "type": "string",
+          "description": "Default shift start HH:mm."
+        },
+        "shiftEndTime": {
+          "type": "string",
+          "description": "Default shift end HH:mm."
+        },
+        "lateGraceMinutes": {
+          "type": "integer",
+          "description": "Grace window in minutes."
+        },
+        "halfDayMinutes": {
+          "type": "integer",
+          "description": "Minimum worked minutes before half-day applies."
+        },
+        "requireGpsVerification": {
+          "type": "boolean",
+          "description": "Whether GPS check is mandatory."
+        },
+        "requireFaceVerification": {
+          "type": "boolean",
+          "description": "Whether face match is mandatory."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "workplaceName",
+        "workplaceLat",
+        "workplaceLng",
+        "geofenceRadiusMeters",
+        "shiftStartTime",
+        "shiftEndTime",
+        "lateGraceMinutes",
+        "halfDayMinutes",
+        "requireGpsVerification",
+        "requireFaceVerification",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner Google account profile document."
+    },
+    "/users/{userId}/staff/{empId}": {
+      "schema": { "$ref": "#/entities/StaffRecord" },
+      "description": "Staff directory entries scoped to authenticated workspace owner."
+    },
+    "/users/{userId}/attendance/{attendanceId}": {
+      "schema": { "$ref": "#/entities/AttendanceRecord" },
+      "description": "Daily attendance records scoped to authenticated workspace owner."
+    },
+    "/users/{userId}/leaves/{leaveId}": {
+      "schema": { "$ref": "#/entities/LeaveRecord" },
+      "description": "Leave request records scoped to authenticated workspace owner."
+    },
+    "/users/{userId}/auditLogs/{auditId}": {
+      "schema": { "$ref": "#/entities/AuditRecord" },
+      "description": "Append-only security audit trail scoped to authenticated workspace owner."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/WorkplaceSettingsRecord" },
+      "description": "Workplace geofence and shift configuration document."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "SK Namkeen",
+  "description": "Staff attendance, GPS and face verification, leave and salary tracking, and Google Sheets sync for SK Namkeen.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,304 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // =========================================================================
+    // Helper Functions
+    // =========================================================================
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id, maxLen) {
+      return id is string && id.size() >= 1 && id.size() <= maxLen;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && data.uid == userId
+        && data.email is string && data.email.size() <= 160
+        && data.displayName is string && data.displayName.size() <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStaff(data, empId) {
+      return data.keys().hasAll([
+          'empId', 'name', 'phone', 'department', 'designation',
+          'dailyWage', 'monthlySalary', 'shiftStart', 'shiftEnd',
+          'shiftType', 'otHourlyRate', 'faceRegistered', 'active',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'empId', 'name', 'phone', 'department', 'designation',
+          'dailyWage', 'monthlySalary', 'shiftStart', 'shiftEnd',
+          'shiftType', 'otHourlyRate', 'faceRegistered', 'active',
+          'createdAt', 'updatedAt'
+        ])
+        && data.empId is string && data.empId == empId && data.empId.size() >= 1 && data.empId.size() <= 32
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.phone is string && data.phone.size() <= 20
+        && data.department is string && data.department.size() <= 60
+        && data.designation is string && data.designation.size() <= 60
+        && data.dailyWage is number && data.dailyWage >= 0 && data.dailyWage <= 100000
+        && data.monthlySalary is number && data.monthlySalary >= 0 && data.monthlySalary <= 5000000
+        && data.shiftStart is string && data.shiftStart.size() >= 1 && data.shiftStart.size() <= 10
+        && data.shiftEnd is string && data.shiftEnd.size() >= 1 && data.shiftEnd.size() <= 10
+        && data.shiftType in ['DAY', 'NIGHT']
+        && data.otHourlyRate is number && data.otHourlyRate >= 0 && data.otHourlyRate <= 50000
+        && data.faceRegistered is bool
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAttendance(data, attendanceId) {
+      return data.keys().hasAll([
+          'attendanceId', 'empId', 'staffName', 'date', 'checkInTime', 'checkOutTime',
+          'checkInEpoch', 'checkOutEpoch', 'status', 'late', 'lateMinutes',
+          'earlyExit', 'earlyExitMinutes', 'workedMinutes', 'overtimeMinutes',
+          'shiftType', 'gpsVerified', 'checkInLat', 'checkInLng', 'checkInDistanceMeters',
+          'checkOutLat', 'checkOutLng', 'checkOutDistanceMeters', 'faceVerified', 'notes',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'attendanceId', 'empId', 'staffName', 'date', 'checkInTime', 'checkOutTime',
+          'checkInEpoch', 'checkOutEpoch', 'status', 'late', 'lateMinutes',
+          'earlyExit', 'earlyExitMinutes', 'workedMinutes', 'overtimeMinutes',
+          'shiftType', 'gpsVerified', 'checkInLat', 'checkInLng', 'checkInDistanceMeters',
+          'checkOutLat', 'checkOutLng', 'checkOutDistanceMeters', 'faceVerified', 'notes',
+          'createdAt', 'updatedAt'
+        ])
+        && data.attendanceId is string && data.attendanceId == attendanceId && data.attendanceId.size() >= 1 && data.attendanceId.size() <= 64
+        && data.empId is string && data.empId.size() >= 1 && data.empId.size() <= 32
+        && data.staffName is string && data.staffName.size() >= 1 && data.staffName.size() <= 80
+        && data.date is string && data.date.size() >= 1 && data.date.size() <= 16
+        && data.checkInTime is string && data.checkInTime.size() <= 16
+        && data.checkOutTime is string && data.checkOutTime.size() <= 16
+        && data.checkInEpoch is int && data.checkInEpoch >= 0
+        && data.checkOutEpoch is int && data.checkOutEpoch >= 0
+        && data.status in ['PRESENT', 'LATE', 'HALF_DAY', 'ABSENT', 'ON_LEAVE']
+        && data.late is bool
+        && data.lateMinutes is int && data.lateMinutes >= 0 && data.lateMinutes <= 1440
+        && data.earlyExit is bool
+        && data.earlyExitMinutes is int && data.earlyExitMinutes >= 0 && data.earlyExitMinutes <= 1440
+        && data.workedMinutes is int && data.workedMinutes >= 0 && data.workedMinutes <= 1440
+        && data.overtimeMinutes is int && data.overtimeMinutes >= 0 && data.overtimeMinutes <= 720
+        && data.shiftType in ['DAY', 'NIGHT']
+        && data.gpsVerified is bool
+        && data.checkInLat is number && data.checkInLat >= -90 && data.checkInLat <= 90
+        && data.checkInLng is number && data.checkInLng >= -180 && data.checkInLng <= 180
+        && data.checkInDistanceMeters is int && data.checkInDistanceMeters >= -1 && data.checkInDistanceMeters <= 20000000
+        && data.checkOutLat is number && data.checkOutLat >= -90 && data.checkOutLat <= 90
+        && data.checkOutLng is number && data.checkOutLng >= -180 && data.checkOutLng <= 180
+        && data.checkOutDistanceMeters is int && data.checkOutDistanceMeters >= -1 && data.checkOutDistanceMeters <= 20000000
+        && data.faceVerified is bool
+        && data.notes is string && data.notes.size() <= 300
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLeave(data, leaveId) {
+      return data.keys().hasAll([
+          'leaveId', 'empId', 'staffName', 'startDate', 'endDate',
+          'leaveType', 'reason', 'status', 'approvedBy', 'clientCreatedAt',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'leaveId', 'empId', 'staffName', 'startDate', 'endDate',
+          'leaveType', 'reason', 'status', 'approvedBy', 'clientCreatedAt',
+          'createdAt', 'updatedAt'
+        ])
+        && data.leaveId is string && data.leaveId == leaveId && data.leaveId.size() >= 1 && data.leaveId.size() <= 64
+        && data.empId is string && data.empId.size() >= 1 && data.empId.size() <= 32
+        && data.staffName is string && data.staffName.size() >= 1 && data.staffName.size() <= 80
+        && data.startDate is string && data.startDate.size() >= 1 && data.startDate.size() <= 16
+        && data.endDate is string && data.endDate.size() >= 1 && data.endDate.size() <= 16
+        && data.leaveType is string && data.leaveType.size() >= 1 && data.leaveType.size() <= 24
+        && data.reason is string && data.reason.size() <= 300
+        && data.status in ['PENDING', 'APPROVED', 'REJECTED']
+        && data.approvedBy is string && data.approvedBy.size() <= 80
+        && data.clientCreatedAt is int && data.clientCreatedAt >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAudit(data, auditId) {
+      return data.keys().hasAll([
+          'auditId', 'timestamp', 'actorRole', 'actorId', 'actorName',
+          'action', 'targetId', 'details', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'auditId', 'timestamp', 'actorRole', 'actorId', 'actorName',
+          'action', 'targetId', 'details', 'createdAt'
+        ])
+        && data.auditId is string && data.auditId == auditId && data.auditId.size() >= 1 && data.auditId.size() <= 80
+        && data.timestamp is int && data.timestamp >= 0
+        && data.actorRole in ['OWNER', 'STAFF']
+        && data.actorId is string && data.actorId.size() >= 1 && data.actorId.size() <= 32
+        && data.actorName is string && data.actorName.size() <= 80
+        && data.action is string && data.action.size() >= 1 && data.action.size() <= 64
+        && data.targetId is string && data.targetId.size() <= 80
+        && data.details is string && data.details.size() <= 300
+        && data.createdAt is timestamp;
+    }
+
+    function isValidWorkplaceSettings(data) {
+      return data.keys().hasAll([
+          'workplaceName', 'workplaceLat', 'workplaceLng', 'geofenceRadiusMeters',
+          'shiftStartTime', 'shiftEndTime', 'lateGraceMinutes', 'halfDayMinutes',
+          'requireGpsVerification', 'requireFaceVerification', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'workplaceName', 'workplaceLat', 'workplaceLng', 'geofenceRadiusMeters',
+          'shiftStartTime', 'shiftEndTime', 'lateGraceMinutes', 'halfDayMinutes',
+          'requireGpsVerification', 'requireFaceVerification', 'createdAt', 'updatedAt'
+        ])
+        && data.workplaceName is string && data.workplaceName.size() >= 1 && data.workplaceName.size() <= 80
+        && data.workplaceLat is number && data.workplaceLat >= -90 && data.workplaceLat <= 90
+        && data.workplaceLng is number && data.workplaceLng >= -180 && data.workplaceLng <= 180
+        && data.geofenceRadiusMeters is int && data.geofenceRadiusMeters >= 25 && data.geofenceRadiusMeters <= 5000
+        && data.shiftStartTime is string && data.shiftStartTime.size() >= 1 && data.shiftStartTime.size() <= 10
+        && data.shiftEndTime is string && data.shiftEndTime.size() >= 1 && data.shiftEndTime.size() <= 10
+        && data.lateGraceMinutes is int && data.lateGraceMinutes >= 0 && data.lateGraceMinutes <= 180
+        && data.halfDayMinutes is int && data.halfDayMinutes >= 60 && data.halfDayMinutes <= 480
+        && data.requireGpsVerification is bool
+        && data.requireFaceVerification is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // =========================================================================
+    // Collection Rules
+    // =========================================================================
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId, 128);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && isValidId(userId, 128)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt <= request.time
+        && incoming().updatedAt <= request.time;
+      allow update: if isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt <= request.time
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['email', 'displayName', 'updatedAt']);
+      allow delete: if false;
+
+      match /staff/{empId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && isValidId(empId, 32)
+          && isValidStaff(incoming(), empId)
+          && incoming().createdAt <= request.time
+          && incoming().updatedAt <= request.time;
+        allow update: if isOwner(userId)
+          && isValidStaff(incoming(), empId)
+          && incoming().empId == existing().empId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt <= request.time
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'name', 'phone', 'department', 'designation',
+            'dailyWage', 'monthlySalary', 'shiftStart', 'shiftEnd',
+            'shiftType', 'otHourlyRate', 'faceRegistered', 'active', 'updatedAt'
+          ]);
+        allow delete: if false;
+      }
+
+      match /attendance/{attendanceId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && isValidId(attendanceId, 64)
+          && isValidAttendance(incoming(), attendanceId)
+          && incoming().createdAt <= request.time
+          && incoming().updatedAt <= request.time;
+        allow update: if isOwner(userId)
+          && isValidAttendance(incoming(), attendanceId)
+          && incoming().attendanceId == existing().attendanceId
+          && incoming().empId == existing().empId
+          && incoming().date == existing().date
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt <= request.time
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'staffName', 'checkInTime', 'checkOutTime', 'checkInEpoch', 'checkOutEpoch',
+            'status', 'late', 'lateMinutes', 'earlyExit', 'earlyExitMinutes',
+            'workedMinutes', 'overtimeMinutes', 'shiftType', 'gpsVerified',
+            'checkInLat', 'checkInLng', 'checkInDistanceMeters',
+            'checkOutLat', 'checkOutLng', 'checkOutDistanceMeters',
+            'faceVerified', 'notes', 'updatedAt'
+          ]);
+        allow delete: if false;
+      }
+
+      match /leaves/{leaveId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && isValidId(leaveId, 64)
+          && isValidLeave(incoming(), leaveId)
+          && incoming().createdAt <= request.time
+          && incoming().updatedAt <= request.time;
+        allow update: if isOwner(userId)
+          && isValidLeave(incoming(), leaveId)
+          && incoming().leaveId == existing().leaveId
+          && incoming().empId == existing().empId
+          && incoming().clientCreatedAt == existing().clientCreatedAt
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt <= request.time
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'staffName', 'startDate', 'endDate', 'leaveType', 'reason',
+            'status', 'approvedBy', 'updatedAt'
+          ]);
+        allow delete: if false;
+      }
+
+      match /auditLogs/{auditId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && isValidId(auditId, 80)
+          && isValidAudit(incoming(), auditId)
+          && incoming().createdAt <= request.time;
+        allow update, delete: if false;
+      }
+
+      match /settings/{settingId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && settingId == 'workplace'
+          && isValidWorkplaceSettings(incoming())
+          && incoming().createdAt <= request.time
+          && incoming().updatedAt <= request.time;
+        allow update: if isOwner(userId)
+          && settingId == 'workplace'
+          && isValidWorkplaceSettings(incoming())
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt <= request.time
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'workplaceName', 'workplaceLat', 'workplaceLng', 'geofenceRadiusMeters',
+            'shiftStartTime', 'shiftEndTime', 'lateGraceMinutes', 'halfDayMinutes',
+            'requireGpsVerification', 'requireFaceVerification', 'updatedAt'
+          ]);
+        allow delete: if false;
+      }
+    }
+
+    // Default deny for everything else
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
